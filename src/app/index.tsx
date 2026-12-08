@@ -1,12 +1,25 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import { Alert, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { onAuthStateChanged } from "firebase/auth";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { auth } from "../config/firebase";
 
 export default function Index() {
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isRegister, setIsRegister] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        router.replace("/homepage");
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   const handleLogin = () => {
     if (!email.trim() || !password.trim()) {
@@ -84,7 +97,7 @@ export default function Index() {
 
         <View className="flex-row justify-between mb-6">
           <Text className="text-xl font-semibold tracking-tight text-white/95">
-          Login / Register
+            {isRegister ? "Register" : "Login"}
           </Text>
 
           <View className="flex-row items-center gap-1.5 opacity-90">
@@ -132,11 +145,26 @@ export default function Index() {
         <View className="pt-2 gap-4"> 
         <TouchableOpacity 
           activeOpacity={0.7}
+          disabled={loading}
           className="w-full bg-[#41cddc] py-4 px-6 rounded-xl shadow-md flex-row items-center justify-center gap-2"
           onPress={handleLogin}
         >
-          <Text className="text-white font-bold text-base tracking-wide">
-            Authenticate
+          {loading ? (
+            <ActivityIndicator color="#ffffff" />
+          ) : (
+            <Text className="text-white font-bold text-base tracking-wide">
+              {isRegister ? "Register" : "Login"}
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => setIsRegister((prev) => !prev)}
+          className="items-center py-1"
+        >
+          <Text className="text-white/90 text-sm">
+            {isRegister ? "Sudah punya akun? Login" : "Belum punya akun? Register"}
           </Text>
         </TouchableOpacity>
         </View>
