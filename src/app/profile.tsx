@@ -1,9 +1,20 @@
 import { router } from "expo-router";
-import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { signOut } from "firebase/auth";
+import { Alert, Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { auth } from "../config/firebase";
 
 export default function Profil() {
     const insets = useSafeAreaInsets();
+
+    const handleLogout = async () => {
+        try {
+            await signOut(auth);
+            router.replace('/');
+        } catch {
+            Alert.alert("Gagal Keluar", "Terjadi kesalahan saat keluar akun.");
+        }
+    };
 
     return (
         <SafeAreaView className="flex-1 bg-[#fcf8ff] flex-col" edges={['top']}>
@@ -53,7 +64,7 @@ export default function Profil() {
 
                 <TouchableOpacity
                     activeOpacity={0.7}
-                    onPress={() => router.push('/')}
+                    onPress={handleLogout}
                     className="w-full py-4 rounded-2xl bg-[#ffdad6]/60 flex-row items-center justify-center gap-2 mb-4"
                 >
                     <Text className="text-lg">🚪</Text>

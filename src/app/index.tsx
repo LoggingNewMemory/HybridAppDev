@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { onAuthStateChanged } from "firebase/auth";
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,16 +21,51 @@ export default function Index() {
     return unsubscribe;
   }, []);
 
-  const handleLogin = () => {
-    if (!email.trim() || !password.trim()) {
-      Alert.alert("Email dan Password nggak boleh kosong!");
+  const getAuthErrorMessage = (code?: string, fallback?: string) => {
+    switch (code) {
+      case "auth/invalid-email":
+        return "Format email tidak valid.";
+      case "auth/user-not-found":
+      case "auth/wrong-password":
+      case "auth/invalid-credential":
+        return "Email atau password salah.";
+      case "auth/email-already-in-use":
+        return "Email sudah terdaftar. Silakan login.";
+      case "auth/weak-password":
+        return "Password terlalu lemah (minimal 6 karakter).";
+      default:
+        return fallback || "Terjadi kesalahan saat autentikasi.";
+    }
+  };
+
+  const handleLogin = async () => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password.trim()) {
+      Alert.alert("Perhatian", "Email dan Password nggak boleh kosong!");
       return;
     }
-    if (!email.includes("@")) {
-      Alert.alert("Emailnya harus pakai '@' dong!");
+    if (!trimmedEmail.includes("@")) {
+      Alert.alert("Perhatian", "Emailnya harus pakai '@' dong!");
       return;
     }
-    router.push('/homepage');
+    if (isRegister && password.length < 6) {
+      Alert.alert("Perhatian", "Password minimal 6 karakter!");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (isRegister) {
+        await createUserWithEmailAndPassword(auth, trimmedEmail, password);
+      } else {
+        await signInWithEmailAndPassword(auth, trimmedEmail, password);
+      }
+      // onAuthStateChanged will redirect to /homepage
+    } catch (error: any) {
+      Alert.alert("Autentikasi Gagal", getAuthErrorMessage(error?.code, error?.message));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
